@@ -4,8 +4,8 @@ version = 4
 
 [[package]]
 name = "async_kernel"
-version = "0.2.0"
-source = "git+https://github.com/nabisan/async_kernel?tag=v0.2.0#629e389d3c403dece8780e3aae87814f55b65ba8"
+version = "0.3.0"
+source = "git+https://github.com/nabisan/async_kernel?tag=v0.3.0#fcc7a9960e1c714e9dc2d9311fc09bb9c75b541f"
 dependencies = [
  "time_ns",
  "timing_wheel",
@@ -25,16 +25,16 @@ dependencies = [
 
 [[package]]
 name = "bin_prot"
-version = "0.1.1"
-source = "git+https://github.com/nabisan/bin_prot?tag=v0.1.1#6e38d080a6c0c9233ef09b192b2500ffae5657a0"
+version = "0.3.0"
+source = "git+https://github.com/nabisan/bin_prot?tag=v0.3.0#6eda142ed0235bb8c1fd30652ac51b1deffb4c18"
 dependencies = [
  "bin_prot_derive",
 ]
 
 [[package]]
 name = "bin_prot_derive"
-version = "0.1.1"
-source = "git+https://github.com/nabisan/bin_prot?tag=v0.1.1#6e38d080a6c0c9233ef09b192b2500ffae5657a0"
+version = "0.3.0"
+source = "git+https://github.com/nabisan/bin_prot?tag=v0.3.0#6eda142ed0235bb8c1fd30652ac51b1deffb4c18"
 
 [[package]]
 name = "bytes"

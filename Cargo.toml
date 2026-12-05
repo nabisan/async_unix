@@ -10,11 +10,11 @@ repository = "https://github.com/nabisan/async_unix"
 bin_prot = ["dep:bin_prot"]
 
 [dependencies]
-async_kernel = { git = "https://github.com/nabisan/async_kernel", tag = "v0.2.0" }
+async_kernel = { git = "https://github.com/nabisan/async_kernel", tag = "v0.3.0" }
 time_ns = { git = "https://github.com/nabisan/time_ns", tag = "v0.2.0" }
 libc = "0.2"
 socket2 = { version = "0.6", features = ["all"] }
-bin_prot = { git = "https://github.com/nabisan/bin_prot", tag = "v0.1.1", optional = true }
+bin_prot = { git = "https://github.com/nabisan/bin_prot", tag = "v0.3.0", optional = true }
 
 [dev-dependencies]
 tokio = { version = "1", default-features = false, features = ["rt", "net", "io-util", "time"] }
