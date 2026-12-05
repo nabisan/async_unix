@@ -145,3 +145,34 @@ pub(crate) fn wake(kq: &OwnedFd) {
 }
 
 pub(crate) fn drain(_: &OwnedFd) {}
+
+pub(crate) fn recv_batch(
+    fd: RawFd,
+    buf: &mut [u8],
+    stride: usize,
+    cap: usize,
+    s: &mut super::Slots,
+) -> io::Result<(usize, u64)> {
+    if let Some(e) = s.pending.take() {
+        return Err(e);
+    }
+    let mut calls = 0;
+    for i in 0..s.len() {
+        let off = i * stride;
+        calls += 1;
+        match super::recv_one(fd, &mut buf[off..off + cap], &mut s.addrs[i]) {
+            Ok((len, truncated)) => {
+                s.lens[i] = len;
+                s.truncated[i] = truncated;
+            }
+            Err(e) if i == 0 => return Err(e),
+            Err(e) => {
+                if e.kind() != io::ErrorKind::WouldBlock {
+                    s.pending = Some(e);
+                }
+                return Ok((i, calls));
+            }
+        }
+    }
+    Ok((s.len(), calls))
+}

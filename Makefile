@@ -6,5 +6,6 @@ check:
 
 bench:
 	cargo bench --bench unix
+	cargo bench --bench udp
 
 .PHONY: check bench

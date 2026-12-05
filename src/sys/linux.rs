@@ -1,5 +1,6 @@
 use std::io;
 use std::os::fd::{AsRawFd, OwnedFd, RawFd};
+use std::ptr;
 use std::sync::Arc;
 
 use time_ns::{Span, Time};
@@ -9,7 +10,6 @@ use crate::fd::{Event, Interest};
 
 const TIMER: u64 = u64::MAX;
 const WAKE: u64 = u64::MAX - 1;
-
 pub(crate) struct Poll {
     ep: OwnedFd,
     timer: OwnedFd,
@@ -153,4 +153,48 @@ pub(crate) fn drain(fd: &OwnedFd) {
         rc == 8 || io::Error::last_os_error().kind() == io::ErrorKind::WouldBlock,
         "eventfd read failed"
     );
+}
+
+pub(crate) fn recv_batch(
+    fd: RawFd,
+    buf: &mut [u8],
+    stride: usize,
+    cap: usize,
+    s: &mut super::Slots,
+) -> io::Result<(usize, u64)> {
+    let n = s.len();
+    assert!(n > 0 && cap <= stride && buf.len() >= (n - 1) * stride + cap);
+    let base = buf.as_mut_ptr();
+    for i in 0..n {
+        s.iovs[i] = libc::iovec {
+            iov_base: base.wrapping_add(i * stride).cast(),
+            iov_len: cap,
+        };
+        let h = &mut s.hdrs[i].msg_hdr;
+        h.msg_name = (&raw mut s.addrs[i].storage).cast();
+        h.msg_namelen = super::storage_len();
+        h.msg_iov = &raw mut s.iovs[i];
+        h.msg_iovlen = 1;
+        h.msg_flags = 0;
+    }
+    let vlen = libc::c_uint::try_from(n).expect("batch count fits c_uint");
+    loop {
+        // SAFETY: every header points at its own iovec, address and slice of buf, all live.
+        let rc = unsafe { libc::recvmmsg(fd, s.hdrs.as_mut_ptr(), vlen, 0, ptr::null_mut()) };
+        if rc >= 0 {
+            let k = rc.cast_unsigned() as usize;
+            assert!(k <= n, "recvmmsg returned {k} of {n}");
+            for i in 0..k {
+                let h = &s.hdrs[i];
+                s.lens[i] = h.msg_len as usize;
+                s.truncated[i] = h.msg_hdr.msg_flags & libc::MSG_TRUNC != 0;
+                s.addrs[i].len = h.msg_hdr.msg_namelen;
+            }
+            return Ok((k, 1));
+        }
+        let e = io::Error::last_os_error();
+        if e.kind() != io::ErrorKind::Interrupted {
+            return Err(e);
+        }
+    }
 }

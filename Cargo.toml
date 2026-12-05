@@ -1,6 +1,6 @@
 [package]
 name = "async_unix"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.99"
 license = "MIT"
@@ -17,6 +17,7 @@ socket2 = { version = "0.6", features = ["all"] }
 bin_prot = { git = "https://github.com/nabisan/bin_prot", tag = "v0.3.0", optional = true }
 
 [dev-dependencies]
+expect_test = { git = "https://github.com/nabisan/expect_test", tag = "v0.1.0" }
 tokio = { version = "1", default-features = false, features = ["rt", "net", "io-util", "time"] }
 
 [lints.rust]
@@ -31,9 +32,17 @@ missing_panics_doc = "allow"
 missing_errors_doc = "allow"
 
 [[test]]
+name = "udp"
+harness = false
+
+[[test]]
 name = "frames"
 required-features = ["bin_prot"]
 
 [[bench]]
 name = "unix"
+harness = false
+
+[[bench]]
+name = "udp"
 harness = false

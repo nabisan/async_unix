@@ -13,10 +13,11 @@ dependencies = [
 
 [[package]]
 name = "async_unix"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "async_kernel",
  "bin_prot",
+ "expect_test",
  "libc",
  "socket2",
  "time_ns",
@@ -41,6 +42,14 @@ name = "bytes"
 version = "1.12.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "776dfebd015e2d8732c684a2c71003674ccb49457b539b9e82151ba38e96dd7c"
+
+[[package]]
+name = "expect_test"
+version = "0.1.0"
+source = "git+https://github.com/nabisan/expect_test?tag=v0.1.0#e36422fd6fde292bf0f20623bd2727752920b030"
+dependencies = [
+ "libc",
+]
 
 [[package]]
 name = "libc"

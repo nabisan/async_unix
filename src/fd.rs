@@ -296,6 +296,10 @@ impl Fd {
         &self.sock
     }
 
+    pub(crate) fn raw(&self) -> RawFd {
+        self.raw
+    }
+
     pub(crate) fn ready(&self, dir: Dir) -> Ready<'_> {
         Ready {
             fd: self,
