@@ -1,0 +1,12 @@
+#+OPTIONS: ^:nil
+
+async_unix: epoll / kqueue driver for async_kernel with TCP, buffered Reader and Writer.
+
+Architectures: x86_64, arm64. Linux and macOS.
+
+#+begin_src sh
+make check
+make bench
+#+end_src
+
+MIT, see LICENSE.
