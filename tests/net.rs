@@ -242,7 +242,6 @@ fn interest_is_not_resynced_per_message() {
     })
     .expect("runs");
     let s = rt.stats();
-    eprintln!("{s:?}");
     assert!(s.ctl < 200, "epoll_ctl per message: {s:?}");
 }
 

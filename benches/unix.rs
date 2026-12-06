@@ -122,12 +122,26 @@ fn sleep_lateness() {
             late
         })
         .expect("runs");
+    lateness("sleep 500 us, lateness", &mut late);
+
+    let mut late: Vec<i64> = (0..SLEEPS)
+        .map(|_| {
+            let at = WallClock.now() + Span::microseconds(500);
+            std::thread::sleep(std::time::Duration::from_micros(500));
+            (WallClock.now() - at).ns()
+        })
+        .collect();
+    lateness("std::thread::sleep 500 us, lateness", &mut late);
+}
+
+fn lateness(name: &str, late: &mut [i64]) {
     late.sort_unstable();
     let p = |q: usize| late[(late.len() - 1) * q / 100] / 1000;
+    let over = late.iter().filter(|&&ns| ns > 1_000_000).count();
     println!(
-        "{:<36} p50 {} us  p99 {} us  max {} us",
-        "sleep 500 us, lateness",
+        "{name:<36} p50 {} us  p90 {} us  p99 {} us  max {} us  >1ms {over}",
         p(50),
+        p(90),
         p(99),
         late[late.len() - 1] / 1000
     );
