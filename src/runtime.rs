@@ -8,6 +8,7 @@ use async_kernel::{Cycle, Priority, Scheduler, Task, TimeSource};
 use time_ns::{Clock, Span, Time, WallClock};
 
 use crate::fd::{Io, Stats};
+use crate::pool::{Blocking, Pool};
 
 #[derive(Clone, Debug)]
 pub struct Config {
@@ -17,6 +18,7 @@ pub struct Config {
     pub read_buf: usize,
     pub read_max: usize,
     pub write_budget: usize,
+    pub threads: usize,
 }
 
 impl Default for Config {
@@ -28,6 +30,7 @@ impl Default for Config {
             read_buf: 128 << 10,
             read_max: 100 << 20,
             write_budget: 128 << 10,
+            threads: 2,
         }
     }
 }
@@ -43,6 +46,7 @@ pub struct Turn {
 pub struct Handle {
     kernel: async_kernel::Handle,
     pub(crate) io: Rc<Io>,
+    pool: Rc<Pool>,
     pub(crate) read_buf: usize,
     pub(crate) read_max: usize,
     pub(crate) write_budget: usize,
@@ -72,6 +76,13 @@ impl Handle {
     pub fn now(&self) -> Time {
         self.kernel.time_source().now()
     }
+
+    pub fn blocking<T: Send + 'static>(
+        &self,
+        f: impl FnOnce() -> T + Send + 'static,
+    ) -> Blocking<T> {
+        self.pool.submit(f)
+    }
 }
 
 impl fmt::Debug for Handle {
@@ -98,10 +109,12 @@ impl<C: Clock> Runtime<C> {
         let scheduler = Scheduler::new(&config.kernel, clock.now()).map_err(io::Error::other)?;
         let io = Rc::new(Io::new(config.max_events)?);
         let waker = io.waker();
+        let pool = Rc::new(Pool::new(config.threads, waker.clone()));
         scheduler.set_wake_hook(move || waker.wake());
         let handle = Handle {
             kernel: scheduler.handle(),
             io,
+            pool,
             read_buf: config.read_buf,
             read_max: config.read_max,
             write_budget: config.write_budget,
@@ -119,7 +132,13 @@ impl<C: Clock> Runtime<C> {
     }
 
     pub fn stats(&self) -> Stats {
-        self.handle.io.stats.get()
+        let pool = &self.handle.pool;
+        Stats {
+            jobs: pool.jobs(),
+            in_flight: pool.in_flight(),
+            queue_max: pool.queue_max(),
+            ..self.handle.io.stats.get()
+        }
     }
 
     pub fn turn(&mut self) -> io::Result<Turn> {
@@ -134,6 +153,7 @@ impl<C: Clock> Runtime<C> {
             Span::ZERO
         };
         let events = io.wait(timeout)?;
+        self.handle.pool.complete();
         let cycle = self.scheduler.run_cycle(self.clock.now());
         let mut s = io.stats.get();
         s.turns += 1;
@@ -155,6 +175,12 @@ impl<C: Clock> Runtime<C> {
                 return Ok(v);
             }
         }
+    }
+}
+
+impl<C: Clock> Drop for Runtime<C> {
+    fn drop(&mut self) {
+        self.handle.pool.close();
     }
 }
 

@@ -72,6 +72,9 @@ pub struct Stats {
     pub ctl: u64,
     pub arms: u64,
     pub wakes: u64,
+    pub jobs: u64,
+    pub in_flight: u64,
+    pub queue_max: u64,
 }
 
 pub(crate) struct WakeFd {

@@ -1,3 +1,15 @@
+## Unreleased
+
+## Release v0.3.0
+
+- `Handle::blocking(f)` runs `f` on a worker thread and resolves on the
+  runtime thread. Results come back through an inbox and the existing wake
+  descriptor; no cycle runs on a worker. A panic in `f` resumes when the
+  `Blocking` future is polled. Jobs start in submission order.
+- `Config::threads` (default 2), started on first use. Dropping the
+  `Runtime` finishes queued jobs and joins the workers.
+- `Stats`: `jobs`, `in_flight`, `queue_max`.
+
 ## Release v0.2.0
 
 - UDP: `Udp::bind` (joins when the address is multicast), `bind_any`,

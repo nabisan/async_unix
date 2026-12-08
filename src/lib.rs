@@ -2,6 +2,8 @@
 compile_error!("async_unix supports Linux and macOS");
 
 mod fd;
+mod inbox;
+mod pool;
 mod reader;
 mod runtime;
 mod sys;
@@ -10,6 +12,7 @@ mod udp;
 mod writer;
 
 pub use fd::Stats;
+pub use pool::Blocking;
 pub use reader::Reader;
 pub use runtime::{Config, Handle, Runtime, Turn};
 pub use socket2;
