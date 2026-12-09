@@ -1,7 +1,8 @@
 #+OPTIONS: ^:nil
 
-async_unix: epoll / kqueue driver for async_kernel with TCP, buffered Reader and Writer,
-UDP with batch receive and IPv4 multicast, and a thread pool for blocking calls.
+async_unix: epoll/kqueue driver for async_kernel.
+
+TCP, buffered Reader and Writer, and a blocking pool for file I/O.
 
 Architectures: x86_64, arm64.
 
