@@ -1,5 +1,7 @@
 ## Unreleased
 
+## Release v0.3.1
+
 - `Runtime::turn` bounds an idle wait by the time left to the nearest alarm.
   A kernel timer that woke the loop just before the alarm was due left the
   alarm to fire one `max_wait` later.

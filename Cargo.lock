@@ -13,7 +13,7 @@ dependencies = [
 
 [[package]]
 name = "async_unix"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "async_kernel",
  "bin_prot",
