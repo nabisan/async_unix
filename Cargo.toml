@@ -36,6 +36,10 @@ name = "udp"
 harness = false
 
 [[test]]
+name = "timer"
+harness = false
+
+[[test]]
 name = "frames"
 required-features = ["bin_prot"]
 

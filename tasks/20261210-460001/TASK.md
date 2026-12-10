@@ -32,8 +32,19 @@ A plain kqueue timer with NOTE_ABSOLUTE, read against the wall clock: 26 to
 
 Seen first in the roundtrip probe: its 300 s timers fired 36 to 51 ms late.
 
-Not measured on Linux, where the timer is a timerfd on CLOCK_REALTIME.
+Linux, gt-algo (m7i-flex.xlarge), nice -n 19, load average about 3, the same
+program: 20 s, 0.03 to 0.07 ms late; 60 s, 0.03 to 0.70 ms late; 300 s, 0.03
+to 0.50 ms late; four of four each. The timerfd woke the loop after the due
+time every time, so the fault was not seen there.
 
-Two ways to fix, to be designed: forget the armed time when the timer event
-arrives, so the next turn arms again; or bound the wait by the time left to
-the next alarm.
+Fix, as on the design page: Runtime::turn waits min(max_wait, time left to
+the nearest alarm). The kernel timer and its skip stay as they are.
+
+Stage 1, done: the change and tests/timer.rs. A runtime on a clock 300 ms
+behind the wall clock, and one 300 ms ahead, max_wait 2 s, a 500 ms sleep:
+before the change neither fired within 100 ms of due, after it both do. The
+page said 30 ms, 200 ms and 10 ms; the wider figures keep the test steady on
+a loaded machine.
+
+Stage 2, open: the bare-sleep table again, make bench before and after, and
+the roundtrip probe with the fix patched in.

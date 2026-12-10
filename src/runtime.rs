@@ -144,13 +144,14 @@ impl<C: Clock> Runtime<C> {
     pub fn turn(&mut self) -> io::Result<Turn> {
         let io = &self.handle.io;
         io.sync()?;
-        let timeout = if self.scheduler.is_idle() {
-            if let Some(at) = self.scheduler.next_alarm() {
-                io.arm(at)?;
-            }
-            self.max_wait
-        } else {
+        let timeout = if !self.scheduler.is_idle() {
             Span::ZERO
+        } else if let Some(at) = self.scheduler.next_alarm() {
+            io.arm(at)?;
+            let left = at.checked_since(self.clock.now()).unwrap_or(self.max_wait);
+            self.max_wait.min(left).max(Span::ZERO)
+        } else {
+            self.max_wait
         };
         let events = io.wait(timeout)?;
         self.handle.pool.complete();
