@@ -1,7 +1,8 @@
 # A timer that wakes early is not armed again
 
-- STATUS: OPEN
+- STATUS: CLOSED
 - PRIORITY: 80
+- TAGS: release
 
 Runtime::turn arms the kernel timer for the next alarm and waits up to
 max_wait. Io::arm skips the call when the alarm time is the one it armed
@@ -46,5 +47,45 @@ before the change neither fired within 100 ms of due, after it both do. The
 page said 30 ms, 200 ms and 10 ms; the wider figures keep the test steady on
 a loaded machine.
 
-Stage 2, open: the bare-sleep table again, make bench before and after, and
-the roundtrip probe with the fix patched in.
+Stage 2, 2026-12-10, the fix at 9dec579.
+
+Bare runtime, one sleep, late by:
+
+| sleep | max_wait | Apple M4, before        | Apple M4, after          | gt-algo, after          |
+|-------+----------+-------------------------+--------------------------+-------------------------|
+| 2 s   | 50 ms    | 0.05 and 0.07 ms        | 0.03 ms                  | 0.03 ms                 |
+| 20 s  | 50 ms    | 0.01 to 0.02 ms         | 0.05 to 0.06 ms, 4 of 4  | 0.02 to 0.98 ms, 4 of 4 |
+| 60 s  | 50 ms    | 51 ms, 7 of 10          | 0.05 to 0.14 ms, 6 of 6  | 0.03 to 0.06 ms, 4 of 4 |
+| 300 s | 50 ms    | 50.8 ms, 10 of 10       | 0.08 to 0.75 ms, 6 of 6  | 0.02 to 0.07 ms, 4 of 4 |
+| 300 s | 200 ms   | 200.8 ms, 6 of 6        | 0.11 to 0.12 ms, 4 of 4  | not run                 |
+
+On the Mac the timer still wakes the loop early, 0.27 to 0.29 ms before due
+for 300 s; the bounded wait covers the rest. gt-algo at nice -n 19, load
+average about 4.
+
+make bench, before (131a29a) and after, two runs each:
+
+|                                 | M4 before    | M4 after     | gt-algo before | gt-algo after |
+|---------------------------------+--------------+--------------+----------------+---------------|
+| tcp ping-pong round trip, ns    | 14028, 13688 | 13972, 12602 | 6813, 7562     | 9799, 7378    |
+| socketpair line, ns             | 35.7, 39.1   | 37.0, 38.3   | 68.0, 78.4     | 69.9, 58.7    |
+| sleep 500 us, lateness p50, us  | 16, 12       | 15, 14       | 12, 12         | 13, 13        |
+| sleep 500 us, lateness p99, us  | 56, 258      | 31, 37       | 1006, 1044     | 888, 887      |
+| udp recv_loop, ns per packet    | 2135, 1990   | 1988, 2049   | 752, 581       | 551, 589      |
+| udp batch_loop, ns per packet   | 839, 861     | 951, 858     | 483, 374       | 385, 364      |
+
+No difference beyond the spread between runs. gt-algo at nice -n 19 with a
+load average near 7 on 4 vCPUs.
+
+The roundtrip probe, live on Upstox after the close, 1000 s with the 300 s
+period, its timer late instants:
+
+- with async_unix v0.2.0: 50.8, 0.4 and 50.8 ms. Across the day's three runs
+  on v0.2.0, seven of nine timers fired 36 to 51 ms late.
+- with the fix patched in, in a copy outside the repository: 0.07, 0.45 and
+  0.04 ms. Replay prints the same summary.
+
+The probe and the crates under it (async_ssl, async_http, async_websocket,
+venue_ws, venue_upstox) built against 0.3.0 with the fix without a change.
+
+Open: the release, and the pin moves in the crates that pin v0.2.0.
